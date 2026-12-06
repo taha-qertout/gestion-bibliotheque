@@ -1,0 +1,17 @@
+# Dependabot ouvre automatiquement des pull requests de mise à jour
+# (chaque PR passe par le pipeline CI avant d'être fusionnée)
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

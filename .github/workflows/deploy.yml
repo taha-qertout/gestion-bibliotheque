@@ -1,0 +1,82 @@
+# Déploiement d'une version de l'image sur la machine de production (runner auto-hébergé).
+#  - appelé automatiquement par ci-cd.yml après chaque merge sur main
+#  - lancé à la main (onglet Actions → "Déploiement" → Run workflow) pour un ROLLBACK
+#    vers une version précédente : il suffit de saisir son SHA court (ex. a1b2c3d)
+name: Déploiement
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à déployer (SHA court du commit, ex. a1b2c3d)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Déployer ${{ inputs.version }}
+    runs-on: self-hosted # runner installé sur la machine qui héberge la production
+    environment:
+      name: production
+      url: http://localhost:3000
+    env:
+      APP_VERSION: ${{ inputs.version }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Nom de l'image a deployer
+        run: |
+          $image = "ghcr.io/$($env:GITHUB_REPOSITORY.ToLower()):$($env:APP_VERSION)"
+          "APP_IMAGE=$image" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Image : $image"
+
+      - name: Connexion a GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Telecharger l'image
+        run: |
+          docker compose pull app
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Mettre a jour les conteneurs (la base et ses donnees sont conservees)
+        run: |
+          docker compose up -d --no-build --remove-orphans
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Verifier le deploiement (health check)
+        run: |
+          for ($i = 1; $i -le 30; $i++) {
+            try {
+              $h = Invoke-RestMethod -Uri http://localhost:3000/health -TimeoutSec 3
+              if ($h.status -eq 'ok' -and $h.version -eq $env:APP_VERSION) {
+                Write-Host "OK : version $($h.version) deployee et en bonne sante"
+                exit 0
+              }
+            } catch { }
+            Start-Sleep -Seconds 2
+          }
+          docker compose logs --tail 50 app
+          Write-Error "La version $env:APP_VERSION ne repond pas"
+          exit 1

@@ -1,0 +1,166 @@
+# Pipeline CI/CD de l'application Bibliothèque
+#
+#  Pull request vers main  →  1. Qualité & tests   2. Secrets   3. Build + scan de l'image
+#  Push / merge sur main   →  1 + 2 + 3 + publication de l'image (GHCR)  →  4. Déploiement
+#
+name: CI/CD Bibliothèque
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Moindre privilège : chaque job ne reçoit que les droits dont il a besoin
+permissions:
+  contents: read
+
+# Un nouveau commit sur la même branche annule l'exécution précédente
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: "24"
+  TRIVY_IMAGE: aquasec/trivy:0.77.0
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1
+
+jobs:
+  # ------------------------------------------------------------------ CI
+  quality:
+    name: 1 · Lint & tests
+    runs-on: ubuntu-latest
+    services:
+      postgres: # base de test démarrée comme service de CI (tests d'intégration)
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U test -d test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://test:test@localhost:5432/test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Tests unitaires + intégration (PostgreSQL)
+        run: npm test
+
+      - name: Audit des dépendances (npm audit)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Publier le rapport de couverture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: couverture-tests
+          path: coverage/lcov-report
+          retention-days: 7
+
+  secrets-scan:
+    name: 2 · Détection de secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tout l'historique : un secret supprimé reste dans les anciens commits
+
+      - name: Gitleaks
+        run: docker run --rm -v "$PWD:/repo" "$GITLEAKS_IMAGE" git /repo --redact --verbose
+
+  build:
+    name: 3 · Build, scan & publication de l'image
+    needs: [quality, secrets-scan]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # publier l'image dans GitHub Container Registry
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Calculer le nom et la version de l'image
+        id: meta
+        run: |
+          NAME="ghcr.io/${GITHUB_REPOSITORY,,}"
+          VERSION="${GITHUB_SHA::7}"
+          {
+            echo "name=$NAME"
+            echo "version=$VERSION"
+            echo "image=$NAME:$VERSION"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Construire l'image Docker
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ${{ steps.meta.outputs.image }}
+          build-args: APP_VERSION=${{ steps.meta.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scanner l'image (Trivy) — bloque si faille HIGH/CRITICAL corrigeable
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" image \
+            --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --scanners vuln \
+            --no-progress "${{ steps.meta.outputs.image }}"
+
+      - name: Test de fumée du conteneur
+        run: |
+          docker network create smoke
+          docker run -d --name db --network smoke -e POSTGRES_PASSWORD=smoke postgres:17-alpine
+          docker run -d --name app --network smoke -p 3000:3000 \
+            -e DATABASE_URL=postgres://postgres:smoke@db:5432/postgres "${{ steps.meta.outputs.image }}"
+          for _ in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/health; then echo; echo "Conteneur OK"; exit 0; fi
+            sleep 2
+          done
+          docker logs app; exit 1
+
+      - name: Connexion à GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publier l'image (tag version + latest)
+        if: github.event_name != 'pull_request'
+        run: |
+          docker tag "${{ steps.meta.outputs.image }}" "${{ steps.meta.outputs.name }}:latest"
+          docker push "${{ steps.meta.outputs.image }}"
+          docker push "${{ steps.meta.outputs.name }}:latest"
+
+  # ------------------------------------------------------------------ CD
+  deploy:
+    name: 4 · Déploiement
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      version: ${{ needs.build.outputs.version }}
+    secrets: inherit
