@@ -20,7 +20,7 @@ function computeDueDate(borrowedAt) {
  * @returns {{ ok: boolean, reason?: string }}
  */
 function canBorrow({ activeLoans, copiesAvailable }) {
-  if (activeLoans >= MAX_ACTIVE_LOANS) {
+  if (activeLoans > MAX_ACTIVE_LOANS) {
     return { ok: false, reason: `Limite de ${MAX_ACTIVE_LOANS} emprunts en cours atteinte` };
   }
   if (copiesAvailable <= 0) {
