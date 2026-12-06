@@ -1,0 +1,14 @@
+node_modules
+coverage
+.git
+.github
+.env
+.env.*
+!.env.example
+tests
+monitoring
+docs
+*.md
+Dockerfile
+docker-compose*.yml
+eslint.config.js
