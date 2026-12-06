@@ -61,7 +61,10 @@ function createMetrics({ getStats, version }) {
     if (req.path === '/metrics') return next();
     const end = httpDuration.startTimer();
     res.on('finish', () => {
-      const route = req.route ? `${req.baseUrl}${req.route.path}` : req.path.startsWith('/api') ? 'unknown' : 'static';
+      // après une erreur, Express a déjà réinitialisé req.baseUrl : on le reconstitue depuis l'URL d'origine
+      const isApi = req.originalUrl.startsWith('/api/');
+      const base = req.baseUrl || (isApi ? '/api' : '');
+      const route = req.route ? `${base}${req.route.path}` : isApi ? 'unknown' : 'static';
       const labels = { method: req.method, route, status: String(res.statusCode) };
       httpRequests.inc(labels);
       end(labels);
