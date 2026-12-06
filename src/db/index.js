@@ -56,6 +56,19 @@ async function seed(pool) {
   for (const [name, email] of SEED_MEMBERS) {
     await pool.query('INSERT INTO members (name, email) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING', [name, email]);
   }
+  // Deux emprunts de démonstration : un en cours, un en retard (emprunté il y a 18 jours)
+  for (const [isbn, email, daysAgo] of [
+    ['9782290004449', 'achraf@bibliotheque.local', 3],
+    ['9782070612758', 'saad@bibliotheque.local', 18],
+  ]) {
+    await pool.query(
+      `WITH b AS (UPDATE books SET copies_available = copies_available - 1 WHERE isbn = $1 RETURNING id)
+       INSERT INTO loans (book_id, member_id, borrowed_at, due_at)
+       SELECT b.id, m.id, now() - make_interval(days => $3), now() - make_interval(days => $3) + interval '14 days'
+       FROM b, members m WHERE m.email = $2`,
+      [isbn, email, daysAgo],
+    );
+  }
   return true;
 }
 
