@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bibliothèque — Gestion</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">📚</span>
+      <div>
+        <h1>Bibliothèque</h1>
+        <p class="subtitle">Gestion des livres, des membres et des emprunts</p>
+      </div>
+    </div>
+    <span class="version" id="version" title="Version déployée par le pipeline CI/CD">version …</span>
+  </header>
+
+  <main>
+    <section class="stats" aria-label="Indicateurs">
+      <div class="stat"><span class="stat-value" id="stat-books">–</span><span class="stat-label">Titres</span></div>
+      <div class="stat"><span class="stat-value" id="stat-members">–</span><span class="stat-label">Membres</span></div>
+      <div class="stat"><span class="stat-value" id="stat-active">–</span><span class="stat-label">Emprunts en cours</span></div>
+      <div class="stat warn"><span class="stat-value" id="stat-overdue">–</span><span class="stat-label">En retard</span></div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="books" role="tab">Livres</button>
+      <button class="tab" data-tab="members" role="tab">Membres</button>
+      <button class="tab" data-tab="loans" role="tab">Emprunts</button>
+    </nav>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+
+    <!-- LIVRES -->
+    <section class="panel" id="panel-books">
+      <form id="form-book" class="card form-grid">
+        <h2>Ajouter un livre</h2>
+        <label>Titre<input name="title" required></label>
+        <label>Auteur<input name="author" required></label>
+        <label>ISBN<input name="isbn" required placeholder="978…"></label>
+        <label>Année<input name="year" type="number" min="0"></label>
+        <label>Exemplaires<input name="copies" type="number" min="1" value="1" required></label>
+        <button type="submit" class="primary">Ajouter</button>
+      </form>
+      <div class="card">
+        <div class="card-head">
+          <h2>Catalogue</h2>
+          <input id="search" type="search" placeholder="Rechercher titre, auteur, ISBN…">
+        </div>
+        <table>
+          <thead><tr><th>Titre</th><th>Auteur</th><th>ISBN</th><th>Année</th><th>Disponibles</th><th></th></tr></thead>
+          <tbody id="books-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- MEMBRES -->
+    <section class="panel" id="panel-members" hidden>
+      <form id="form-member" class="card form-grid">
+        <h2>Inscrire un membre</h2>
+        <label>Nom complet<input name="name" required></label>
+        <label>Email<input name="email" type="email" required></label>
+        <button type="submit" class="primary">Inscrire</button>
+      </form>
+      <div class="card">
+        <h2>Membres</h2>
+        <table>
+          <thead><tr><th>Nom</th><th>Email</th><th>Emprunts en cours</th></tr></thead>
+          <tbody id="members-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- EMPRUNTS -->
+    <section class="panel" id="panel-loans" hidden>
+      <form id="form-loan" class="card form-grid">
+        <h2>Nouvel emprunt</h2>
+        <label>Membre<select name="memberId" id="loan-member" required></select></label>
+        <label>Livre<select name="bookId" id="loan-book" required></select></label>
+        <button type="submit" class="primary">Emprunter (14 jours)</button>
+        <p class="hint">Règles : 3 emprunts maximum par membre · pénalité de 2 DH par jour de retard.</p>
+      </form>
+      <div class="card">
+        <h2>Emprunts</h2>
+        <table>
+          <thead><tr><th>Livre</th><th>Membre</th><th>Emprunté le</th><th>À rendre le</th><th>Statut</th><th></th></tr></thead>
+          <tbody id="loans-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>Projet DevOps — Conteneurisation &amp; CI/CD · Saad Allah Gharnouk · Taha Qertout · Achraf Bekkali</footer>
+  <script src="app.js"></script>
+</body>
+</html>
