@@ -1,0 +1,20 @@
+groups:
+  - name: bibliotheque
+    rules:
+      - alert: ApplicationIndisponible
+        expr: up{job="bibliotheque"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "L'application bibliothèque ne répond plus depuis 1 minute"
+
+      - alert: TauxErreursEleve
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_requests_total[5m])), 1e-9) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Plus de 5 % des requêtes échouent (erreurs 5xx) depuis 5 minutes"
