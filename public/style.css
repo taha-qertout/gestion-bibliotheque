@@ -22,8 +22,9 @@ body { margin: 0; background: var(--bg); color: var(--ink); }
   padding: 18px 32px; background: var(--accent); color: var(--accent-ink);
 }
 .brand { display: flex; align-items: center; gap: 14px; }
-.logo { font-size: 34px; }
-h1 { margin: 0; font-size: 22px; }
+.logo { display: block; width: 70px; height: 56px; }
+h1 { margin: 0; font-size: 24px; letter-spacing: -0.01em; }
+h1 .accent { color: #f0b860; }
 .subtitle { margin: 2px 0 0; opacity: .8; font-size: 14px; }
 .version {
   font-family: ui-monospace, Consolas, monospace; font-size: 13px;

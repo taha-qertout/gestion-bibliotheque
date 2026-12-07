@@ -1,6 +1,8 @@
-# 📚 Gestion de Bibliothèque — CI/CD
+<p align="center"><img src="public/logo.svg" alt="Logo BiblioFlow" width="120"></p>
 
-Application web de gestion d'une bibliothèque (livres, membres, emprunts), **conteneurisée avec Docker**
+# BiblioFlow — Gestion de bibliothèque avec CI/CD
+
+**BiblioFlow** (Biblio + *flow*, le flux de la première voie DevOps) est une application web de gestion d'une bibliothèque (livres, membres, emprunts), **conteneurisée avec Docker**
 et livrée automatiquement par un **pipeline CI/CD GitHub Actions**.
 
 > Projet du module **Conteneurisation et DevOps** — Saad Allah Gharnouk · Taha Qertout · Achraf Bekkali
@@ -60,7 +62,7 @@ docker compose up -d --build
 | Service | URL |
 |---|---|
 | Application | http://localhost:3000 |
-| Grafana (dashboard « Bibliothèque — Supervision ») | http://localhost:3001 |
+| Grafana (dashboard « BiblioFlow — Supervision ») | http://localhost:3001 |
 | Prometheus | http://localhost:9090 |
 
 Arrêt : `docker compose down` (les données sont conservées) · `docker compose down -v` (supprime aussi les données).

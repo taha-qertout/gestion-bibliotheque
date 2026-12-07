@@ -26,7 +26,7 @@ async function main() {
   const app = createApp({ service, version: VERSION, healthCheck: () => pool.query('SELECT 1') });
 
   const server = app.listen(PORT, () => {
-    console.log(`Bibliothèque (version ${VERSION}) démarrée sur http://localhost:${PORT}`);
+    console.log(`BiblioFlow (version ${VERSION}) démarrée sur http://localhost:${PORT}`);
   });
 
   // Arrêt propre quand Docker envoie SIGTERM (docker stop / redéploiement)
