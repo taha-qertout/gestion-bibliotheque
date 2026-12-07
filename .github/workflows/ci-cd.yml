@@ -107,7 +107,7 @@ jobs:
             echo "image=$NAME:$VERSION"
           } >> "$GITHUB_OUTPUT"
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
       - name: Construire l'image Docker
         uses: docker/build-push-action@v6
