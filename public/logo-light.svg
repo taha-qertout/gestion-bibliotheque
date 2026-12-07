@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96" role="img" aria-label="Logo BiblioFlow">
+  <path d="M60 30 C48 20 30 16 10 18 L10 72 C30 70 48 74 60 84 C72 74 90 70 110 72 L110 18 C90 16 72 20 60 30 Z" fill="#FFFFFF"/>
+  <path d="M60 30 L60 84" stroke="#1D5C63" stroke-width="3"/>
+  <path d="M60 52 C52 38 28 38 28 52 C28 66 52 66 60 52 C68 38 92 38 92 52 C92 66 68 66 60 52 Z" fill="none" stroke="#E09F3E" stroke-width="7" stroke-linejoin="round"/>
+</svg>
