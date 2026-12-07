@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1
 
 # ---------- Étape 1 : installation des dépendances de production ----------
-FROM node:24-alpine AS deps
+FROM node:25-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 # ---------- Étape 2 : image finale, légère et sans outils de build ----------
-FROM node:24-alpine AS runtime
+FROM node:25-alpine AS runtime
 
 # npm, npx, yarn, corepack ne servent pas à l'exécution : on les retire (surface d'attaque réduite)
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
