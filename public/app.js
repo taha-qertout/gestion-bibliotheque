@@ -41,6 +41,15 @@ async function loadStats() {
   $('#stat-members').textContent = s.members;
   $('#stat-active').textContent = s.active_loans;
   $('#stat-overdue').textContent = s.overdue_loans;
+  $('#stat-overdue').closest('.figure').classList.toggle('is-hot', s.overdue_loans > 0);
+}
+
+// Un carré par exemplaire physique : plein = en rayon, vide = emprunté.
+function copiesMarks(available, total) {
+  const shown = Math.min(total, 12);
+  const marks = Array.from({ length: shown }, (_, i) => `<i class="copy${i < available ? ' in' : ''}"></i>`).join('');
+  return `<span class="copies${available ? '' : ' none'}" title="${available} exemplaire(s) en rayon sur ${total}">
+    <span class="copies-marks" aria-hidden="true">${marks}</span><span class="copies-count">${available} / ${total}</span></span>`;
 }
 
 let books = [];
@@ -52,11 +61,11 @@ async function loadBooks() {
   $('#books-body').innerHTML = books.length
     ? books.map((b) => `
       <tr>
-        <td><strong>${escapeHtml(b.title)}</strong></td>
+        <td class="title">${escapeHtml(b.title)}</td>
         <td>${escapeHtml(b.author)}</td>
         <td class="mono">${escapeHtml(b.isbn)}</td>
-        <td>${escapeHtml(b.year ?? '—')}</td>
-        <td><span class="badge ${b.copies_available > 0 ? 'ok' : 'ko'}">${b.copies_available} / ${b.copies_total}</span></td>
+        <td class="num">${escapeHtml(b.year ?? '—')}</td>
+        <td>${copiesMarks(b.copies_available, b.copies_total)}</td>
         <td><button class="link danger" data-delete-book="${b.id}">Supprimer</button></td>
       </tr>`).join('')
     : '<tr><td colspan="6" class="empty">Aucun livre</td></tr>';
@@ -66,7 +75,7 @@ async function loadMembers() {
   members = await api('/members');
   $('#members-body').innerHTML = members.length
     ? members.map((m) => `
-      <tr><td><strong>${escapeHtml(m.name)}</strong></td><td>${escapeHtml(m.email)}</td><td>${m.active_loans}</td></tr>`).join('')
+      <tr><td class="title">${escapeHtml(m.name)}</td><td class="muted">${escapeHtml(m.email)}</td><td>${m.active_loans} / 3</td></tr>`).join('')
     : '<tr><td colspan="3" class="empty">Aucun membre</td></tr>';
 }
 
@@ -74,13 +83,14 @@ async function loadLoans() {
   const loans = await api('/loans');
   $('#loans-body').innerHTML = loans.length
     ? loans.map((l) => {
-      let status = '<span class="badge ok">En cours</span>';
-      if (l.returned_at) status = `<span class="badge muted">Rendu le ${formatDate(l.returned_at)}</span>`;
-      else if (l.overdue) status = `<span class="badge ko">En retard · ${l.late_fee} DH</span>`;
+      let status = '<span class="status">En cours</span>';
+      if (l.returned_at) status = `<span class="status returned">Rendu le ${formatDate(l.returned_at)}</span>`;
+      else if (l.overdue) status = `<span class="stamp">Retard · ${l.late_fee} DH</span>`;
+      const late = l.overdue && !l.returned_at;
       const action = l.returned_at ? '' : `<button class="link" data-return-loan="${l.id}">Retourner</button>`;
       return `<tr>
-        <td><strong>${escapeHtml(l.book_title)}</strong></td><td>${escapeHtml(l.member_name)}</td>
-        <td>${formatDate(l.borrowed_at)}</td><td>${formatDate(l.due_at)}</td><td>${status}</td><td>${action}</td></tr>`;
+        <td class="title">${escapeHtml(l.book_title)}</td><td>${escapeHtml(l.member_name)}</td>
+        <td>${formatDate(l.borrowed_at)}</td><td${late ? ' class="late-date"' : ''}>${formatDate(l.due_at)}</td><td>${status}</td><td>${action}</td></tr>`;
     }).join('')
     : '<tr><td colspan="6" class="empty">Aucun emprunt</td></tr>';
 }
@@ -152,5 +162,6 @@ $('#search').addEventListener('input', () => {
   searchTimer = setTimeout(() => loadBooks().catch((err) => toast(err.message, 'error')), 250);
 });
 
+$('#today').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 api('/version').then((v) => ($('#version').textContent = `version ${v.version}`)).catch(() => {});
 refreshAll();
