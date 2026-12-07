@@ -81,9 +81,6 @@ async function loadMembers() {
 
 async function loadLoans() {
   const loans = await api('/loans');
-  const fees = loans.filter((l) => !l.returned_at).reduce((sum, l) => sum + l.late_fee, 0);
-  $('#stat-fees').textContent = `${fees} DH`;
-  $('#stat-fees').closest('.figure').classList.toggle('is-hot', fees > 0);
   $('#loans-body').innerHTML = loans.length
     ? loans.map((l) => {
       let status = '<span class="status">En cours</span>';
