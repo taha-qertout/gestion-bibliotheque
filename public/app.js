@@ -73,10 +73,18 @@ async function loadBooks() {
 
 async function loadMembers() {
   members = await api('/members');
-  $('#members-body').innerHTML = members.length
-    ? members.map((m) => `
+  renderMembers();
+}
+
+function renderMembers() {
+  const q = $('#member-search').value.trim().toLowerCase();
+  const filtered = members.filter((m) =>
+    m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q)
+  );
+  $('#members-body').innerHTML = filtered.length
+    ? filtered.map((m) => `
       <tr><td class="title">${escapeHtml(m.name)}</td><td class="muted">${escapeHtml(m.email)}</td><td>${m.active_loans} / 3</td></tr>`).join('')
-    : '<tr><td colspan="3" class="empty">Aucun membre</td></tr>';
+    : `<tr><td colspan="3" class="empty">${q ? 'Aucun membre correspondant' : 'Aucun membre'}</td></tr>`;
 }
 
 async function loadLoans() {
@@ -155,6 +163,8 @@ document.addEventListener('click', async (e) => {
     toast(err.message, 'error');
   }
 });
+
+$('#member-search').addEventListener('input', renderMembers);
 
 let searchTimer;
 $('#search').addEventListener('input', () => {
