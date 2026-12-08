@@ -238,14 +238,14 @@ input::placeholder { color: #8b9094; }
   gap: 20px;
 }
 .register-head h2 { margin-bottom: 14px; }
-#search {
+#search, #member-search {
   width: 280px;
   height: 34px;
   margin-bottom: 10px;
   border-width: 0 0 1px;
   padding: 0 2px;
 }
-#search:focus { outline: none; border-bottom: 2px solid var(--teal); }
+#search:focus, #member-search:focus { outline: none; border-bottom: 2px solid var(--teal); }
 
 table { width: 100%; border-collapse: collapse; }
 th {
@@ -351,6 +351,6 @@ footer b { color: var(--ink); }
   .ledger { flex-wrap: wrap; }
   .figure { flex-basis: 50%; padding-left: 0; border-left: 0; }
   .register { overflow-x: auto; }
-  #search { width: 180px; }
+  #search, #member-search { width: 180px; }
   footer { flex-direction: column; }
 }

@@ -70,7 +70,10 @@
           <button type="submit" class="primary">Inscrire</button>
         </form>
         <div class="register">
-          <div class="register-head"><h2>Membres inscrits</h2></div>
+          <div class="register-head">
+            <h2>Membres inscrits</h2>
+            <input id="member-search" type="search" placeholder="Nom ou email" aria-label="Rechercher un membre">
+          </div>
           <table>
             <thead><tr><th>Nom</th><th>Email</th><th>Emprunts en cours</th></tr></thead>
             <tbody id="members-body"></tbody>
